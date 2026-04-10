@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8">
+    <title>SmartFactory Planner - Optimización de Producción</title>
+
+    <!-- 1. Bootstrap (solo para modal) -->
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+
+    <!-- 2. Librerías CSS -->
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.4/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://kit.fontawesome.com/tu-código-de-kit.js" crossorigin="anonymous"></script>
+
+
+    <link rel="icon" type="image/png" sizes="48x48" href="/static/favicon-closeup-48x48.png">
+    <!-- Íconos grandes para navegadores modernos y dispositivos -->
+    <link rel="icon" type="image/png" sizes="128x128" href="/static/icon-128.png">
+    <link rel="icon" type="image/png" sizes="256x256" href="/static/icon-256.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/static/icon-512.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/icon-192.png">
+
+    <!-- 3. TU CSS (DEBE IR ÚLTIMO) -->
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+
+  <body>
+  <!-- Añadir este modal antes del cierre del body -->
+  <div class="modal fade" id="modalEliminar" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Confirmar Eliminación</h5>
+          <button type="button" class="close" data-dismiss="modal">
+            <span>&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p>¡Esta acción borrará todos los datos permanentemente!</p>
+          <input type="text" id="codigoConfirmacion" class="form-control" 
+                 placeholder="Ingrese CONFIRMAR para proceder">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-danger" onclick="confirmarEliminacion()">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="container">
+    <!-- ENCABEZADO -->
+    <header class="main-header">
+      <h1>SmartFactory Planner</h1>
+      <h2>Optimización de Manufactura y Planificación de Producción</h2>
+      <p class="description">
+        Optimización del proceso productivo: análisis de scrap con relación maquina molde, 
+        gestión de inventarios con implementación de calculos provisionales con el objetivo de una automatización de la planeación.
+        Simulación y visualización de ordenes de producción, con cálculos automáticos y controles interactivos para máxima eficiencia.
+      </p>
+    </header>
+
+    <!-- NAVEGACIÓN DE PESTAÑAS -->
+    <div class="tab-nav">
+      <button id="tabScrap" class="tab-button active">Análisis de Scrap</button>
+      <button id="tabInventario" class="tab-button">Gestión de Inventario</button>
+      <button id="tabPlanificador" class="tab-button">Planificador IA y Simulador</button>
+    </div>
+
+    <!-- SECCIÓN DE ANÁLISIS DE SCRAP -->
+    <!-- Endpoint: /analisis -->
+    <div id="scrapSection" class="content-section scrap-section active">
+      <div class="section-description">
+        <h3>Análisis Detallado por Pieza</h3>
+        <p>Ingrese los códigos de las piezas para obtener:</p>
+        <ul>
+          <li>Scrap por máquina, turno y operador</li>
+          <li>Detección de patrones de desperdicio</li>
+          <li>Recomendaciones de mejora continua</li>
+        </ul>
+      </div>
+      <input type="text" id="codigosInput" placeholder="Ejemplo: M02019200, M01983800, M01972001">
+      <button id="analizarBtn">Iniciar Análisis</button>
+      <div id="mensaje"></div>
+      <div id="resultados"></div>
+    </div>
+
+    <!-- SECCIÓN DEL PLANIFICADOR -->
+    <!-- Endpoint: /planificador -->
+    <!-- SECCIÓN DEL PLANIFICADOR -->
+    <!-- Endpoint: /planificador -->
+    <!-- SECCIÓN DEL PLANIFICADOR -->
+    <!-- Endpoint: /planificador -->
+
+    <!-- SECCIÓN DEL PLANIFICADOR -->
+    <!-- Endpoint: /planificador -->
+    <div id="planificadorSection" class="content-section planificador-section">
+      <div class="section-description">
+        <h3>Programación y Monitoreo de Inyección</h3>
+        <p>Gestione y supervise su producción de inyección en tiempo real, considerando:</p>
+        <ul>
+          <li>Definición detallada de órdenes (máquina, producto, ciclo, cavidades, cantidad, eficiencia).</li>
+          <li>Control interactivo de simulación (iniciar, pausar, eliminar).</li>
+          <li>Monitoreo en tiempo real de piezas producidas y eficiencia.</li>
+        </ul>
+      </div>
+      <!-- Sección de Programación de Inyección -->
+      <div class="planificador-subsection">
+        <div class="monitor-inyeccion-container">
+          <!-- Estructura HTML para el Monitor de Inyección Taurus -->
+          <div class="taurus-container">
+            <h3 class="taurus-title">Simulador de Inyección Taurus</h3>
+            <div class="taurus-table-container">
+              <table id="tablaInyeccionPlanificador" class="taurus-table">
+                <thead>
+                  <tr>
+                    <th>Máquina</th>
+                    <th>Código</th>
+                    <th>Tiempo Ciclo (s)</th>
+                    <th>Tiempo Transcurrido (min)</th>
+                    <th>Cavidades</th>
+                    <th>Cantidad</th>
+                    <th>Eficiencia (%)</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><input type="text" list="maquinas-list" class="maquina-input"></td>
+                    <td><input type="text" class="codigo-input"></td>
+                    <td><input type="number" step="1" class="tiempo-ciclo-input"></td>
+                    <td><input type="number" step="0.1" class="minutos-transcurridos-input" value="0" min="0"></td>
+                    <td><input type="number" class="cavidades-input" value="1" min="1"></td>
+                    <td><input type="number" class="cantidad-input"></td>
+                    <td><input type="number" value="100" min="1" max="100" class="eficiencia-input"></td>
+                    <td class="taurus-botonera">
+                      <div class="iniciar-btn-container">
+                        <button class="iniciar-fila iniciar-btn" title="Iniciar Simulación">START</button>
+                      </div>
+                      <div class="boton-paro-emergencia-container">
+                        <button class="pausar-fila boton-paro-emergencia stop" title="Pausar Simulación">STOP</button>
+                      </div>
+                      <div class="eliminar-fila-container">
+                        <button class="eliminar-fila" title="Eliminar Orden">×</button>
+                      </div>
+                      <div class="led-indicador-container">
+                        <div class="led-indicador" title="Simulación activa"></div>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              
+              <datalist id="maquinas-list">
+                <option value="1"></option>
+                <option value="2"></option>
+                <option value="3"></option>
+                <option value="4"></option>
+                <option value="5"></option>
+              </datalist>
+            </div>
+            
+            <div class="taurus-actions">
+              <button id="agregarFilaPlanificador" class="taurus-btn taurus-btn-agregar">Agregar Máquina</button>
+              <button id="calcularPlanificador" class="taurus-btn taurus-btn-calcular">Iniciar Simulación</button>
+            </div>
+            
+            <div class="taurus-status-panel">
+              <div class="taurus-status-title">Estado de Simulación</div>
+              <div class="taurus-status-content">
+                <div class="taurus-status-item">
+                  <div class="taurus-status-label">Tiempo Estimado</div>
+                  <div class="taurus-status-value" id="tiempoEstimado">00:00:00</div>
+                </div>
+                <div class="taurus-status-item">
+                  <div class="taurus-status-label">Máquinas Activas</div>
+                  <div class="taurus-status-value" id="maquinasActivas">0</div>
+                </div>
+                <div class="taurus-status-item">
+                  <div class="taurus-status-label">Piezas Totales</div>
+                  <div class="taurus-status-value" id="piezasTotales">0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Monitor de Inyección -->
+        <div id="monitorPlanificador" class="monitor-container">
+          <h4 class="taurus-subsection-title">Monitor de Producción</h4>
+          <div id="temporizadoresPlanificador" class="temporizadores-grid"></div>
+        </div>
+      </div>
+      <!-- Planificador inteligente -->
+      <div class="planificador-optimizacion">
+        <div class="section-description">
+          <h3>Planificación Optimizada por Inteligencia Artificial</h3>
+          <p>Configure su producción considerando:</p>
+          <ul>
+            <li>Demanda real por pieza</li>
+            <li>Capacidad operativa por máquina</li>
+            <li>Parámetros históricos de eficiencia</li>
+          </ul>
+        </div>
+        <h4>Ingrese los códigos para una planificación optimizada</h4>
+        <input type="text" id="piezasPlanificador" placeholder="Ejemplo: M02019200, M01983800">
+        <div class="maquinas-container">
+          <h4>Selección de máquinas disponibles</h4>
+          <div id="maquinasChecklist" class="maquinas-checklist"></div>
+        </div>
+        <button id="generarCamposBtn">Configurar Parámetros</button>
+        <div class="parametros-container">
+          <div id="demandaContainer"></div>
+          <div id="capacidadContainer"></div>
+        </div>
+        <button id="planificarBtn">Optimizar Producción</button>
+        <div id="planificadorMensaje"></div>
+        <div id="planificadorResultados"></div>
+      </div>  
+    </div>
+
+    <!-- SECCIÓN DE GESTIÓN DE INVENTARIO -->
+    <!-- Aquí se encuentran varias operaciones: -->
+    <!-- - Registro de movimientos (Endpoint: /inventario/registrar-movimiento-bulk) -->
+    <!-- - Registro de conteos de piezas (Endpoint: /inventario/registrar-conteo-bulk) -->
+    <!-- - Registro de conteos de PTs (Endpoint: /inventario/registrar-conteo-pt) -->
+    <!-- - Consulta de stock actual, stock de PTs, historial de movimientos -->
+    <div id="inventarioSection" class="content-section inventario-section">
+      <div class="section-description">
+        <h3>Gestión de Stock en Tiempo Real</h3>
+        <p>Operaciones disponibles:</p>
+        <ul>
+          <li>Registro de movimientos (Inyección/Ensamble)</li>
+          <li>Conteos físicos con reconciliación automática</li>
+          <li>Visualización de stock actual</li>
+        </ul>
+      </div>
+
+      <div class="inventario-actions">
+        <!-- REGISTRO DE MOVIMIENTOS (Bulk) -->
+        <!-- Endpoint: /inventario/registrar-movimiento-bulk?tipo=... -->
+        <div class="inventario-card">
+          <h4>Registrar Movimiento</h4>
+          <select id="tipoMovimiento" class="movimiento-select">
+            <option value="inyeccion">Inyección</option>
+            <option value="ensamble">Ensamble</option>
+          </select>
+          <div class="bulk-input-container">
+            <label for="bulkTableMovimiento">
+              Pegar datos desde Excel (dos columnas: Código y Cantidad). Edita las celdas según sea necesario.
+            </label>
+            <table id="bulkTableMovimiento" border="1">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Cantidad</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td contenteditable="true"></td>
+                  <td contenteditable="true"></td>
+                </tr>
+              </tbody>
+            </table>
+            <button id="agregarFilaBtnMovimiento" class="action-button secondary">Agregar Fila</button>
+          </div>
+          <button id="registrarMovimientoBulkBtn" class="action-button">Registrar Movimientos</button>
+        </div>
+
+        <!-- REGISTRO DE CONTEOS DE PIEZAS (Bulk) -->
+        <!-- Endpoint: /inventario/registrar-conteo-bulk -->
+        <div class="inventario-card">
+          <h4>Conteo Físico (Múltiples Piezas) LOGYM</h4>
+          <div class="bulk-input-container">
+            <label for="bulkTable">
+              Pegar datos desde Excel (dos columnas: Código y Cantidad). Edita las celdas según sea necesario.
+            </label>
+            <table id="bulkTable" border="1">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Cantidad</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td contenteditable="true"></td>
+                  <td contenteditable="true"></td>
+                </tr>
+              </tbody>
+            </table>
+            <button id="agregarFilaBtn" class="action-button secondary">Agregar Fila</button>
+          </div>
+          <button id="registrarConteoBtn" class="action-button">Registrar Conteos</button>
+        </div>
+
+        <!-- REGISTRO DE CONTEOS DE PTs (Bulk) -->
+        <!-- Endpoint: /inventario/registrar-conteo-pt -->
+        <div class="inventario-card">
+          <h4>Conteo Físico de PTs</h4>
+          <div class="bulk-input-container">
+            <label for="bulkTablePT">
+              Pegar datos desde Excel (dos columnas: Código PT y Cantidad). Edita las celdas según sea necesario.
+            </label>
+            <table id="bulkTablePT" border="1">
+              <thead>
+                <tr>
+                  <th>Código PT</th>
+                  <th>Cantidad</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td contenteditable="true"></td>
+                  <td contenteditable="true"></td>
+                </tr>
+              </tbody>
+            </table>
+            <button id="agregarFilaBtnPT" class="action-button secondary">Agregar Fila</button>
+          </div>
+          <button id="registrarConteoPtBtn" class="action-button">Registrar Conteo PT</button>
+        </div>
+      
+        <!-- PLAN DE PRODUCCIÓN -->
+        <!-- Endpoint: /inventario/plan-produccion -->
+        <div class="inventario-card">
+          <h4>Plan de Producción (Próximo Día)</h4>
+          <div class="bulk-input-container">
+            <label for="planProduccionTable">
+              Pegar datos desde Excel (dos columnas: Código PT y Cantidad a Ensamblar).
+              Edita las celdas según sea necesario.
+            </label>
+            <table id="planProduccionTable" border="1">
+              <thead>
+                <tr>
+                  <th>Código PT</th>
+                  <th>Cantidad a Ensamblar</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td contenteditable="true"></td>
+                  <td contenteditable="true"></td>
+                </tr>
+              </tbody>
+            </table>
+            <button id="agregarFilaBtnPlan" class="action-button secondary">Agregar Fila</button>
+          </div>
+          <button id="calcularConsumoBtn" class="action-button">Calcular Consumo</button>
+        </div>
+      </div>
+
+      <!-- PLAN DE PRODUCCIÓN MENSUAL MEJORADO -->
+      <div class="inventario-card plan-produccion-section">
+          <h4>Plan de Producción Mensual</h4>
+          
+          <!-- Instrucciones con estilo mejorado -->
+          <div class="instructions-card">
+              <div class="instructions-icon">📋</div>
+              <div class="instructions-text">
+                  <strong>Instrucciones:</strong> Pega los datos desde Excel con el siguiente formato:
+                  <code>Familia | Código | Nombre | Ene | Feb | Mar | Abr | May | Jun | Jul | Ago | Sep | Oct | Nov | Dic</code>
+              </div>
+          </div>
+
+          <!-- CONTENEDOR CON SCROLL MEJORADO -->
+          <div class="plan-table-wrapper">
+              <div class="plan-table-container">
+                  <table id="planProduccionMensualTable" class="plan-table">
+                      <thead>
+                          <tr>
+                              <th class="th-familia">Familia</th>
+                              <th class="th-codigo">Código</th>
+                              <th class="th-nombre">Nombre</th>
+                              <th class="th-mes">ENE</th>
+                              <th class="th-mes">FEB</th>
+                              <th class="th-mes">MAR</th>
+                              <th class="th-mes">ABR</th>
+                              <th class="th-mes">MAY</th>
+                              <th class="th-mes">JUN</th>
+                              <th class="th-mes">JUL</th>
+                              <th class="th-mes">AGO</th>
+                              <th class="th-mes">SEP</th>
+                              <th class="th-mes">OCT</th>
+                              <th class="th-mes">NOV</th>
+                              <th class="th-mes">DIC</th>
+                          </tr>
+                      </thead>
+                      <tbody>
+                          <tr>
+                              <!-- 15 celdas editables vacías con placeholders -->
+                              <td contenteditable="true" data-placeholder="Familia"></td>
+                              <td contenteditable="true" data-placeholder="Código"></td>
+                              <td contenteditable="true" data-placeholder="Nombre"></td>
+                              <td contenteditable="true" data-placeholder="0" class="numeric-cell"></td>
+                              <td contenteditable="true" data-placeholder="0" class="numeric-cell"></td>
+                              <td contenteditable="true" data-placeholder="0" class="numeric-cell"></td>
+                              <td contenteditable="true" data-placeholder="0" class="numeric-cell"></td>
+                              <td contenteditable="true" data-placeholder="0" class="numeric-cell"></td>
+                              <td contenteditable="true" data-placeholder="0" class="numeric-cell"></td>
+                              <td contenteditable="true" data-placeholder="0" class="numeric-cell"></td>
+                              <td contenteditable="true" data-placeholder="0" class="numeric-cell"></td>
+                              <td contenteditable="true" data-placeholder="0" class="numeric-cell"></td>
+                              <td contenteditable="true" data-placeholder="0" class="numeric-cell"></td>
+                              <td contenteditable="true" data-placeholder="0" class="numeric-cell"></td>
+                              <td contenteditable="true" data-placeholder="0" class="numeric-cell"></td>
+                          </tr>
+                      </tbody>
+                  </table>
+              </div>
+          </div>
+
+          <!-- SECCIÓN DE CONFIGURACIÓN MEJORADA -->
+          <div class="configuration-section">
+            <!-- ⬇️ Sustituye SOLO este fragmento dentro de .configuration-section -->
+            <div class="config-card">
+              <h5 class="config-title">⚙️ Configuración de Capacidad</h5>
+              <div class="inputs-disponibilidad">
+                  <!-- Máquinas y eficiencia se quedan igual -->
+                  <div class="input-group">
+                      <label><span class="label-icon">🏭</span>Máquinas disponibles:</label>
+                      <input id="numMaquinas" type="number" min="1" value="22" class="styled-input">
+                  </div>
+                  <div class="input-group">
+                      <label><span class="label-icon">📊</span>Eficiencia LOGYM (%):</label>
+                      <input id="eficienciaLogym" type="number" value="75" min="1" max="100" class="styled-input">
+                  </div>
+              </div>
+
+              <!-- NUEVA cuadrícula de horas/máquina -->
+              <h6 class="config-subtitle">⏱️ Horas Disponibles por Mes</h6>
+              <div class="dias-grid">
+                  <!-- mismo orden que los días; ids HORASxxx -->
+                  <label class="dia-item">ENE <input id="horasENE" type="number" min="0" value="0" class="dia-input"></label>
+                  <label class="dia-item">FEB <input id="horasFEB" type="number" min="0" value="0" class="dia-input"></label>
+                  <label class="dia-item">MAR <input id="horasMAR" type="number" min="0" value="0" class="dia-input"></label>
+                  <label class="dia-item">ABR <input id="horasABR" type="number" min="0" value="0" class="dia-input"></label>
+                  <label class="dia-item">MAY <input id="horasMAY" type="number" min="0" value="0" class="dia-input"></label>
+                  <label class="dia-item">JUN <input id="horasJUN" type="number" min="0" value="0" class="dia-input"></label>
+                  <label class="dia-item">JUL <input id="horasJUL" type="number" min="0" value="0" class="dia-input"></label>
+                  <label class="dia-item">AGO <input id="horasAGO" type="number" min="0" value="0" class="dia-input"></label>
+                  <label class="dia-item">SEP <input id="horasSEP" type="number" min="0" value="0" class="dia-input"></label>
+                  <label class="dia-item">OCT <input id="horasOCT" type="number" min="0" value="0" class="dia-input"></label>
+                  <label class="dia-item">NOV <input id="horasNOV" type="number" min="0" value="0" class="dia-input"></label>
+                  <label class="dia-item">DIC <input id="horasDIC" type="number" min="0" value="0" class="dia-input"></label>
+              </div>
+            </div>
+              <!-- DÍAS HÁBILES MEJORADO -->
+              <div class="config-card dias-habiles">
+                  <h5 class="config-title">📅 Días Hábiles por Mes</h5>
+                  <div class="dias-grid">
+                      <div class="dia-item">
+                          <label for="diasENE">ENE</label>
+                          <input id="diasENE" type="number" min="0" value="20" class="dia-input">
+                      </div>
+                      <div class="dia-item">
+                          <label for="diasFEB">FEB</label>
+                          <input id="diasFEB" type="number" min="0" value="20" class="dia-input">
+                      </div>
+                      <div class="dia-item">
+                          <label for="diasMAR">MAR</label>
+                          <input id="diasMAR" type="number" min="0" value="21" class="dia-input">
+                      </div>
+                      <div class="dia-item">
+                          <label for="diasABR">ABR</label>
+                          <input id="diasABR" type="number" min="0" value="20" class="dia-input">
+                      </div>
+                      <div class="dia-item">
+                          <label for="diasMAY">MAY</label>
+                          <input id="diasMAY" type="number" min="0" value="22" class="dia-input">
+                      </div>
+                      <div class="dia-item">
+                          <label for="diasJUN">JUN</label>
+                          <input id="diasJUN" type="number" min="0" value="21" class="dia-input">
+                      </div>
+                      <div class="dia-item">
+                          <label for="diasJUL">JUL</label>
+                          <input id="diasJUL" type="number" min="0" value="22" class="dia-input">
+                      </div>
+                      <div class="dia-item">
+                          <label for="diasAGO">AGO</label>
+                          <input id="diasAGO" type="number" min="0" value="22" class="dia-input">
+                      </div>
+                      <div class="dia-item">
+                          <label for="diasSEP">SEP</label>
+                          <input id="diasSEP" type="number" min="0" value="21" class="dia-input">
+                      </div>
+                      <div class="dia-item">
+                          <label for="diasOCT">OCT</label>
+                          <input id="diasOCT" type="number" min="0" value="22" class="dia-input">
+                      </div>
+                      <div class="dia-item">
+                          <label for="diasNOV">NOV</label>
+                          <input id="diasNOV" type="number" min="0" value="20" class="dia-input">
+                      </div>
+                      <div class="dia-item">
+                          <label for="diasDIC">DIC</label>
+                          <input id="diasDIC" type="number" min="0" value="18" class="dia-input">
+                      </div>
+                  </div>
+              </div>
+          </div>
+
+          <!-- BOTONES DE ACCIÓN MEJORADOS -->
+          <div class="action-buttons-container">
+              <button id="agregarFilaPlanMensualBtn" class="action-button secondary">
+                  <span class="button-icon">➕</span>
+                  Agregar Fila
+              </button>
+              <button id="limpiarPlanMensualBtn" class="action-button secondary">
+                  <span class="button-icon">🗑️</span>
+                  Limpiar Tabla
+              </button>
+              <button id="calcularPlanMensualBtn" class="action-button primary">
+                  <span class="button-icon">📈</span>
+                  Calcular Totales
+              </button>
+              <button id="calcularPlasticoBtn" class="action-button success">
+                  <span class="button-icon">⚙️</span>
+                  Consumo Plástico
+              </button>
+          </div>
+
+          <!-- CONTENEDOR DE RESULTADOS -->
+          <div id="resultsContainer">
+              <!-- Totales del Plan -->
+              <div id="totalesPlanProduccion" class="results-section"></div>
+              
+              <!-- Resultados de Consumo Plástico -->
+              <div id="tablaConsumoContainer" class="results-section"></div>
+          </div>
+      </div>
+      <!-- TABLA DE CONSUMO DE COMPONENTES -->
+      <div class="inventario-data">
+        <div class="stock-actual">
+          <h4>Consumo de Componentes Estimado</h4>
+          <table id="tablaConsumoComponentes" class="display compact" style="width:100%">
+            <thead>
+              <tr>
+                <th>Componente</th>
+                <th>Descripción Componente</th>
+                <th>PT Relacionado</th>
+                <th>Descripción PT</th>
+                <th>Cantidad por PT</th>
+                <th>Total Requerido</th>
+                <th>Stock Actual</th>
+                <th>Stock Restante</th>
+              </tr>
+            </thead>
+            <tbody>
+
+            </tbody>
+          </table>
+          <button id="copyConsumoTableBtn" class="action-button secondary small">Copiar a Excel</button>
+          </button>
+        </div>
+
+        <!-- TABLAS DE CONSULTA -->
+        <!-- Endpoints: -->
+        <!-- - /inventario/stock-actual -->
+        <!-- - /inventario/stock-actual-pts -->
+        <!-- - /inventario/historial-movimientos -->
+        <div class="stock-actual">
+          <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+              <h4 style="margin: 0;">Stock Actual</h4>
+              <button  
+                  class="btn btn-danger btn-sm" 
+                  style="margin-left: 10px;"
+                  onclick="mostrarModalEliminar('stock')">
+                  <i class="fas fa-trash"></i> Eliminar Tabla Stock Actual
+              </button>
+          </div>
+          <table id="tablaStock" class="display compact">
+            <thead>
+              <tr>
+                <th>Pieza</th>
+                <th>Descripción</th>
+                <th>Cantidad</th>
+                <th>Último Movimiento</th>
+              </tr>
+            </thead>
+            <tbody id="stockBody"></tbody>
+          </table>
+          <button id="copyStockTableBtn" class="action-button secondary small">Copiar a Excel</button>
+        </div>
+        <div class="stock-actual-pts">
+          <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+              <h4 style="margin: 0;">Stock Actual de PTs</h4>
+              <button 
+                  class="btn btn-danger btn-sm" 
+                  style="margin-left: 10px;"
+                  onclick="mostrarModalEliminar('pts')">
+                  <i class="fas fa-trash"></i> Eliminar Tabla stock actual PTs
+              </button>
+          </div>
+          <table id="tablaStockPts" class="display compact">
+            <thead>
+              <tr>
+                <th>Código PT</th>
+                <th>Descripción</th>
+                <th>Cantidad</th>
+                <th>Última Actualización</th>
+              </tr>
+            </thead>
+            <tbody id="stockPtsBody"></tbody>
+          </table>
+          <button id="copyStockPtsTableBtn" class="action-button secondary small">Copiar a Excel</button>
+        </div>
+        
+        <!-- HISTORIAL DE MOVIMIENTOS -->
+        <!-- Endpoint: /inventario/historial-movimientos -->
+        <div class="historial-movimientos">
+          <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+              <h4 style="margin: 0;">Historial Reciente</h4>
+              <button 
+                  class="btn btn-danger btn-sm" 
+                  style="margin-left: 10px;"
+                  onclick="mostrarModalEliminar('historial')">
+                  <i class="fas fa-trash"></i> Eliminar Tabla Historial
+              </button>
+          </div>
+          <table id="tablaHistorial" class="display compact">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Tipo</th>
+                <th>Pieza</th>
+                <th>Descripción</th>
+                <th>Cantidad</th>
+              </tr>
+            </thead>
+            <tbody id="historialBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <!-- Contenido -->
+    <!-- Scripts al final del body (mejor rendimiento) -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-3.0.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>  
+    <!-- PIE DE PÁGINA -->
+    <footer class="main-footer">
+      <p>Sistema desarrollado por el Ingeniero <strong>Noé Paúl Alarcón</strong> | Ingeniería de Manufactura Inteligente</p>
+      <p>© 2024 SmartFactory Solutions - Todos los derechos reservados</p>
+    </footer>
+  </div>
+  <script src="/static/script.js"></script>
+</body>
+</html>
+
+
+
+
+
+
